@@ -27,10 +27,6 @@ import { WatchService } from "./services/watchService.js";
 import { ValidationService } from "./services/validationService.js";
 import { BuildExportService } from "./services/buildExportService.js";
 import { SkillGemService } from "./services/skillGemService.js";
-import { TradeApiClient } from "./services/tradeClient.js";
-import { StatMapper } from "./services/statMapper.js";
-import { PoeNinjaClient } from "./services/poeNinjaClient.js";
-import { ItemRecommendationEngine } from "./services/itemRecommendationEngine.js";
 
 // Import utilities
 import { ContextBuilder } from "./utils/contextBuilder.js";
@@ -38,7 +34,7 @@ import { ContextBuilder } from "./utils/contextBuilder.js";
 // Import server modules
 import { LuaClientManager } from "./server/luaClientManager.js";
 import type { ToolSchema } from "./server/toolSchemas.js";
-import { getToolSchemas, getLuaToolSchemas, getOptimizationToolSchemas, getConfigToolSchemas, getValidationToolSchemas, getExportToolSchemas, getSkillGemToolSchemas, getTradeToolSchemas, getPoeNinjaToolSchemas, getBuildGoalsToolSchemas } from "./server/toolSchemas.js";
+import { getToolSchemas, getLuaToolSchemas, getOptimizationToolSchemas, getConfigToolSchemas, getValidationToolSchemas, getExportToolSchemas, getSkillGemToolSchemas, getBuildGoalsToolSchemas } from "./server/toolSchemas.js";
 import { routeToolCall, type ToolRouterDependencies } from "./server/toolRouter.js";
 import { wrapWithTruncation, shouldTruncate } from "./server/responseUtils.js";
 
@@ -53,10 +49,6 @@ class PoBMCPServer {
   private validationService: ValidationService;
   private exportService: BuildExportService;
   private skillGemService: SkillGemService;
-  private tradeClient: TradeApiClient | null = null;
-  private statMapper: StatMapper | null = null;
-  private recommendationEngine: ItemRecommendationEngine | null = null;
-  private ninjaClient: PoeNinjaClient;
 
   // Context builder
   private contextBuilder: ContextBuilder;
@@ -78,8 +70,6 @@ class PoBMCPServer {
       ...getValidationToolSchemas(),
       ...getExportToolSchemas(),
       ...getSkillGemToolSchemas(),
-      ...getTradeToolSchemas(),
-      ...getPoeNinjaToolSchemas(),
       ...getBuildGoalsToolSchemas(),
     ];
   }
@@ -108,26 +98,6 @@ class PoBMCPServer {
     this.validationService = new ValidationService();
     this.exportService = new BuildExportService(this.pobDirectory);
     this.skillGemService = new SkillGemService();
-
-    // Initialize poe.ninja client (always available)
-    this.ninjaClient = new PoeNinjaClient();
-    console.error('[poe.ninja API] Client initialized');
-
-    // Initialize Trade API client (if enabled)
-    const tradeEnabled = process.env.POE_TRADE_ENABLED === 'true';
-    if (tradeEnabled) {
-      const requestsPerSecond = parseInt(process.env.POE_RATE_LIMIT_PER_SECOND || '4', 10);
-      const cacheTTL = parseInt(process.env.POE_CACHE_TTL || '300', 10);
-      this.tradeClient = new TradeApiClient({
-        requestsPerSecond,
-        cacheTTL,
-      });
-      this.statMapper = new StatMapper();
-      this.recommendationEngine = new ItemRecommendationEngine(this.tradeClient);
-      console.error('[Trade API] Enabled with rate limit:', requestsPerSecond, 'req/s');
-    } else {
-      console.error('[Trade API] Disabled (set POE_TRADE_ENABLED=true to enable)');
-    }
 
     // Initialize server modules
 
@@ -260,18 +230,6 @@ class PoBMCPServer {
       // Add skill gem analysis tools
       tools.push(...getSkillGemToolSchemas());
 
-      // Add Trade API tools if enabled
-      if (this.tradeClient) {
-        // Weighted search needs the Lua bridge (query generation) and an
-        // authenticated session (the Trade API rejects anonymous weighted sums)
-        const weightedAvailable = Boolean(process.env.POE_SESSION_ID)
-          && this.luaClientManager.isEnabled();
-        tools.push(...getTradeToolSchemas().filter((tool) => tool.name !== 'find_weighted_trade_items' || weightedAvailable));
-      }
-
-      // Add poe.ninja API tools (always available)
-      tools.push(...getPoeNinjaToolSchemas());
-
       // The truncatable flag is server-side policy, not part of the MCP wire
       // contract - strip it from what clients see.
       return { tools: tools.map(({ truncatable: _truncatable, ...wire }) => wire) };
@@ -285,10 +243,6 @@ class PoBMCPServer {
         // Build router dependencies
         const routerDeps: ToolRouterDependencies = {
           contextBuilder: this.contextBuilder,
-          tradeClient: this.tradeClient,
-          statMapper: this.statMapper,
-          recommendationEngine: this.recommendationEngine,
-          ninjaClient: this.ninjaClient,
           getLuaClient: () => this.luaClientManager.getClient(),
           ensureLuaClient: () => this.luaClientManager.ensureClient(),
         };
@@ -325,21 +279,7 @@ class PoBMCPServer {
     });
   }
 
-  /**
-   * Initialize async components
-   */
-  private async initialize() {
-    // StatMapper is intentionally static-only: the trade API /stats dump keys
-    // everything by hashed ID (no PoB names), so swapping it in at startup used
-    // to erase the curated aliases that search_stats matches against. Official
-    // stat IDs enter queries via tradeQueryBuilder's own stat-id handling, not
-    // via this class.
-  }
-
   async run() {
-    // Initialize async components first
-    await this.initialize();
-
     const transport = new StdioServerTransport();
     await this.server.connect(transport);
     console.error("Path of Building MCP Server running on stdio");

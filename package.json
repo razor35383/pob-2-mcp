@@ -22,8 +22,6 @@
     "test:smoke:offline": "node tests/smoke/lua-client-race.mjs && node tests/smoke/persistence.mjs && node tests/smoke/state-truthfulness.mjs",
     "test:smoke:full": "node tests/smoke/mcp-full.mjs",
     "test:smoke:weighted": "POE_WEIGHTED_SMOKE=true node tests/smoke/mcp.mjs",
-    "test:smoke:trade": "node tests/smoke/trade-mcp.mjs",
-    "test:smoke:crafting": "node tests/smoke/crafting-mcp.mjs",
     "test:smoke:persistence": "node tests/smoke/persistence.mjs",
     "test:smoke:race": "node tests/smoke/lua-client-race.mjs",
     "test:smoke:truthfulness": "node tests/smoke/state-truthfulness.mjs",

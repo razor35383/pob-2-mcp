@@ -1,50 +1,14 @@
 import { describe, it, expect } from '@jest/globals';
-import { handleFindItemUpgrades } from '../../src/handlers/itemShoppingHandler.js';
 import { handleOptimizeTree } from '../../src/handlers/optimizationHandlers.js';
 import type { PoBLuaApiClient } from '../../src/pobLuaBridge.js';
 import type { StatsExport } from '../../src/pobLuaBridge.js';
 
-type ShoppingContext = Parameters<typeof handleFindItemUpgrades>[0];
 type OptContext = Parameters<typeof handleOptimizeTree>[0];
 /** Partial bridge stand-in; handlers only touch the methods each fixture stubs. */
 const stubClient = (impl: Partial<PoBLuaApiClient>) => impl as PoBLuaApiClient;
 
-// Two honesty regressions: placeholders must not masquerade as analysis,
-// and declared constraints must actually shape (or be honestly reported on)
-// the result.
-
-describe('handleFindItemUpgrades without a Lua bridge', () => {
-  const context: ShoppingContext = { getLuaClient: () => null };
-
-  it('discloses that build stats are unavailable instead of inventing gaps', async () => {
-    const result = await handleFindItemUpgrades(context, { slot: 'Helmet' });
-    const text = result.content[0].text;
-
-    expect(text).toContain('Build stats unavailable');
-    // The placeholder life=0 must never render as a real life gap…
-    expect(text).not.toContain('Life is 0');
-    // …nor placeholder resist=75 as real "Build Status" proof.
-    expect(text).not.toContain('✓');
-    // Generic slot guidance is still produced.
-    expect(text).toContain('Priority Mods');
-  });
-
-  it('runs the real gap analysis when a bridge is present', async () => {
-    const bridged: ShoppingContext = {
-      getLuaClient: () => stubClient({
-        getBuildInfo: async () => ({ name: 'Test', className: 'Witch', ascendClassName: 'Occultist' }),
-        getStats: async (): Promise<StatsExport> => ({ Life: 3000, EnergyShield: 200, FireResist: 50, ColdResist: 75, LightningResist: 75, ChaosResist: 30 }),
-        getItems: async () => [],
-      }),
-    };
-    const result = await handleFindItemUpgrades(bridged, { slot: 'Helmet' });
-    const text = result.content[0].text;
-
-    expect(text).toContain('Fire resist 50%');
-    expect(text).toContain('25% short of cap');
-    expect(text).not.toContain('Build stats unavailable');
-  });
-});
+// Honesty regression: declared constraints must actually shape (or be
+// honestly reported on) the result.
 
 describe('handleOptimizeTree constraints', () => {
   const nearby = [

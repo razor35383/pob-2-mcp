@@ -6,44 +6,26 @@
 
 import type { OptimizationConstraints } from "../types/optimization.js";
 import type { ContextBuilder } from "../utils/contextBuilder.js";
-import type { TradeApiClient } from "../services/tradeClient.js";
-import type { StatMapper } from "../services/statMapper.js";
-import type { ItemRecommendationEngine } from "../services/itemRecommendationEngine.js";
-import type { PoeNinjaClient } from "../services/poeNinjaClient.js";
 
 // Import handlers
 import { handleListBuilds, handleAnalyzeBuild, handleCompareBuilds, handleGetBuildStats, handleGetBuildNotes, handleSetBuildNotes } from "../handlers/buildHandlers.js";
 import { handleStartWatching, handleStopWatching, handleGetRecentChanges, handleWatchStatus, handleRefreshTreeData } from "../handlers/watchHandlers.js";
-import { handleCompareTrees, handleGetNearbyNodes, handleFindPath, handleConnectNodes, handleGetPassiveUpgrades, handleSuggestMasteries } from "../handlers/treeHandlers.js";
+import { handleCompareTrees, handleGetNearbyNodes, handleFindPath, handleConnectNodes, handleGetPassiveUpgrades } from "../handlers/treeHandlers.js";
 import { handleGetBuildIssues, formatIssuesResponse } from "../handlers/buildGoalsHandlers.js";
-import { handleFindBestAnointment } from "../handlers/anointHandlers.js";
 import { handleLuaStart, handleLuaStop, handleLuaNewBuild, handleLuaSaveBuild, handleLuaLoadBuild, handleLuaImportCode, handleLuaImportPobb, handleLuaGetAilments, handleLuaGetTimelessJewels, handleLuaSimulate, handleLuaStatWeights, handleParseItem, handleExportFullStats, handleBatchModify,
   handleLuaGetStats, handleLuaGetBuildSnapshot, handleLuaGetTree, handleLuaSetTree, handleSearchTreeNodes, handleLuaGetBuildInfo, handleLuaReloadBuild, handleUpdateTreeDelta, handleCreateSpec, handleListSpecs, handleSelectSpec, handleDeleteSpec, handleRenameSpec, handleListItemSets, handleSelectItemSet } from "../handlers/luaHandlers.js";
-import { handleAddItem, handleGetEquippedItems, handleToggleFlask, handleGetSkillSetup, handleSetMainSkill, handleCreateSocketGroup, handleAddGem, handleSetGemLevel, handleSetGemQuality, handleRemoveSkill, handleRemoveGem, handleSetupSkillWithGems, handleAddMultipleItems, handleSetSocketGroupEnabled, handleSetGemEnabled } from "../handlers/itemSkillHandlers.js";
+import { handleAddItem, handleGetEquippedItems, handleToggleFlask, handleGetSkillSetup, handleSetMainSkill, handleCreateSocketGroup, handleAddGem, handleSetGemLevel, handleRemoveSkill, handleRemoveGem, handleSetupSkillWithGems, handleAddMultipleItems, handleSetSocketGroupEnabled, handleSetGemEnabled } from "../handlers/itemSkillHandlers.js";
 import { handleAnalyzeDefenses, handleSuggestOptimalNodes, handleOptimizeTree } from "../handlers/optimizationHandlers.js";
-import { handleAnalyzeItems, handleOptimizeSkillLinks, handleCreateBudgetBuild } from "../handlers/advancedOptimizationHandlers.js";
+import { handleAnalyzeItems } from "../handlers/advancedOptimizationHandlers.js";
 import { handleGetConfig, handleSetConfig, handleSetEnemyStats, handleSaveConfigPreset, handleLoadConfigPreset, handleListConfigPresets } from "../handlers/configHandlers.js";
 import { handleValidateBuild } from "../handlers/validationHandlers.js";
 import { handleExportBuild, handleSaveTree, handleSnapshotBuild, handleListSnapshots, handleRestoreSnapshot, handleExportBuildSummary } from "../handlers/exportHandlers.js";
-import { handleAnalyzeSkillLinks, handleSuggestSupportGems, handleCompareGemSetups, handleValidateGemQuality, handleFindOptimalLinks, handleGemUpgradePath } from "../handlers/skillGemHandlers.js";
-import { handleSearchTradeItems, handleGetItemPrice, handleGetLeagues, handleSearchStats, handleFindResistanceGear, handleCompareTradeItems, handleFindWeightedTradeItems, handleGenerateWeightedTradeQuery } from "../handlers/tradeHandlers.js";
-import { handleGetCurrencyRates, handleFindArbitrage, handleCalculateTradingProfit } from "../handlers/poeNinjaHandlers.js";
-import { handleSearchClusterJewels, handleAnalyzeClusterJewels, handleAnalyzeBuildClusterJewels } from "../handlers/clusterJewelHandlers.js";
-import { handleGenerateShoppingList } from "../handlers/shoppingListHandlers.js";
-import { handlePlanLeveling } from "../handlers/levelingHandlers.js";
-import { handleCheckBossReadiness } from "../handlers/bossReadinessHandlers.js";
-import { handleSuggestWatchersEye } from "../handlers/jewelAdvisorHandlers.js";
-import { handleSuggestCrafting } from "../handlers/craftingAdvisorHandler.js";
-import { handleFindItemUpgrades as handleFindItemUpgradesNew } from "../handlers/itemShoppingHandler.js";
+import { handleAnalyzeSkillLinks } from "../handlers/skillGemHandlers.js";
 import * as toolSchemas from "./toolSchemas.js";
 import { handleClassifyItemAffixes, handleListCraftableMods, handleFindAffixTiers } from "../handlers/affixHandlers.js";
 
 export interface ToolRouterDependencies {
   contextBuilder: ContextBuilder;
-  tradeClient: TradeApiClient | null;
-  statMapper: StatMapper | null;
-  recommendationEngine: ItemRecommendationEngine | null;
-  ninjaClient: PoeNinjaClient;
   getLuaClient: () => import("../pobLuaBridge.js").PoBLuaApiClient | null;
   ensureLuaClient: () => Promise<void>;
 }
@@ -74,8 +56,6 @@ function getArgSpecByTool() {
       ...toolSchemas.getValidationToolSchemas(),
       ...toolSchemas.getExportToolSchemas(),
       ...toolSchemas.getSkillGemToolSchemas(),
-      ...toolSchemas.getTradeToolSchemas(),
-      ...toolSchemas.getPoeNinjaToolSchemas(),
       ...toolSchemas.getBuildGoalsToolSchemas(),
     ];
     for (const tool of all) {
@@ -441,10 +421,6 @@ export async function routeToolCall(
       if (!args) throw new Error("Missing arguments");
       return await handleSetGemLevel(itemSkillContext, args.group_index as number, args.gem_index as number, args.level as number);
 
-    case "set_gem_quality":
-      if (!args) throw new Error("Missing arguments");
-      return await handleSetGemQuality(itemSkillContext, args.group_index as number, args.gem_index as number, args.quality as number, (args.quality_type ?? args.quality_id) as string | undefined);
-
     case "remove_skill":
       if (!args) throw new Error("Missing arguments");
       return await handleRemoveSkill(itemSkillContext, args.group_index as number);
@@ -522,22 +498,6 @@ export async function routeToolCall(
         args?.build_name as string | undefined
       );
 
-    case "optimize_skill_links":
-      const skillLinkContext = deps.contextBuilder.buildAdvancedOptimizationContext();
-      return await handleOptimizeSkillLinks(
-        skillLinkContext,
-        args?.build_name as string | undefined
-      );
-
-    case "create_budget_build":
-      if (!args) throw new Error("Missing arguments");
-      const budgetBuildContext = deps.contextBuilder.buildAdvancedOptimizationContext();
-      return await handleCreateBudgetBuild(
-        budgetBuildContext,
-        args.build_name as string,
-        (args.budget_tier || 'league-start') as string
-      );
-
     // Phase 7: Build Validation
     case "validate_build":
       const validationContext = deps.contextBuilder.buildValidationContext();
@@ -596,202 +556,12 @@ export async function routeToolCall(
     case "analyze_skill_links":
       return await handleAnalyzeSkillLinks(skillGemContext, args);
 
-    case "suggest_support_gems":
-      return await handleSuggestSupportGems(skillGemContext, args);
-
-    case "compare_gem_setups":
-      if (!args) throw new Error("Missing arguments");
-      return await handleCompareGemSetups(skillGemContext, {
-        build_name: args.build_name as string,
-        skill_index: args.skill_index as number | undefined,
-        setups: args.setups as Array<{ name: string; gems: string[] }>,
-      });
-
-    case "validate_gem_quality":
-      return await handleValidateGemQuality(skillGemContext, args);
-
-    case "find_optimal_links":
-      if (!args) throw new Error("Missing arguments");
-      return await handleFindOptimalLinks(skillGemContext, {
-        build_name: args.build_name as string,
-        skill_index: args.skill_index as number | undefined,
-        link_count: args.link_count as number,
-        budget: args.budget as "league_start" | "mid_league" | "endgame" | undefined,
-      });
-
     // ========================================
     // Trade API Tools
     // ========================================
-    case "search_trade_items": {
-      if (!deps.tradeClient) {
-        throw new Error("Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.");
-      }
-      if (!args || !args.league) {
-        throw new Error("Missing required argument: league");
-      }
-      const tradeContext = {
-        tradeClient: deps.tradeClient,
-        statMapper: deps.statMapper || undefined,
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleSearchTradeItems(tradeContext, args as Parameters<typeof handleSearchTradeItems>[1]);
-    }
-
-    case "find_weighted_trade_items":
-      if (!deps.tradeClient) throw new Error('Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.');
-      if (!args?.league || !args?.slot) throw new Error('find_weighted_trade_items requires league and slot');
-      return await handleFindWeightedTradeItems({ tradeClient: deps.tradeClient, statMapper: deps.statMapper || undefined, ninjaClient: deps.ninjaClient, getLuaClient: deps.getLuaClient, ensureLuaClient: deps.ensureLuaClient }, args as Parameters<typeof handleFindWeightedTradeItems>[1]);
-
-    case "get_item_price": {
-      if (!deps.tradeClient) {
-        throw new Error("Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.");
-      }
-      const tradeContext = {
-        tradeClient: deps.tradeClient,
-        statMapper: deps.statMapper || undefined,
-        ninjaClient: deps.ninjaClient
-      };
-      if (!args) throw new Error("Missing arguments");
-      return await handleGetItemPrice(tradeContext, {
-        item_name: args.item_name as string,
-        league: args.league as string | undefined,
-        item_type: args.item_type as string | undefined,
-        rarity: args.rarity as "unique" | "rare" | "magic" | "normal" | undefined,
-      });
-    }
-
-    case "get_leagues": {
-      if (!deps.tradeClient) {
-        throw new Error("Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.");
-      }
-      const tradeContext = {
-        tradeClient: deps.tradeClient,
-        statMapper: deps.statMapper || undefined,
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleGetLeagues(tradeContext);
-    }
-
-    case "search_stats": {
-      if (!deps.tradeClient || !deps.statMapper) {
-        throw new Error("Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.");
-      }
-      if (!args) throw new Error("Missing arguments");
-      const tradeContext = {
-        tradeClient: deps.tradeClient,
-        statMapper: deps.statMapper,
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleSearchStats(tradeContext, {
-        query: args.query as string,
-        limit: args.limit as number | undefined,
-      });
-    }
-
-    case "find_item_upgrades": {
-      if (!args) throw new Error("Missing arguments");
-      return await handleFindItemUpgradesNew(
-        { getLuaClient: deps.getLuaClient },
-        args as Parameters<typeof handleFindItemUpgradesNew>[1]
-      );
-    }
-
-    case "find_resistance_gear": {
-      if (!deps.tradeClient || !deps.recommendationEngine) {
-        throw new Error("Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.");
-      }
-      if (!args) throw new Error("Missing arguments");
-      const tradeContext = {
-        tradeClient: deps.tradeClient,
-        statMapper: deps.statMapper || undefined,
-        recommendationEngine: deps.recommendationEngine,
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleFindResistanceGear(tradeContext, args as Parameters<typeof handleFindResistanceGear>[1]);
-    }
-
-    case "compare_trade_items": {
-      if (!deps.tradeClient) {
-        throw new Error("Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.");
-      }
-      if (!args) throw new Error("Missing arguments");
-      const tradeContext = {
-        tradeClient: deps.tradeClient,
-        statMapper: deps.statMapper || undefined,
-        recommendationEngine: deps.recommendationEngine || undefined,
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleCompareTradeItems(tradeContext, args as Parameters<typeof handleCompareTradeItems>[1]);
-    }
-
-    case "search_cluster_jewels": {
-      if (!deps.tradeClient) {
-        throw new Error("Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.");
-      }
-      if (!args) throw new Error("Missing arguments");
-      const tradeContext = {
-        tradeClient: deps.tradeClient,
-        statMapper: deps.statMapper || undefined,
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleSearchClusterJewels(tradeContext, args as Parameters<typeof handleSearchClusterJewels>[1]);
-    }
-
-    case "analyze_cluster_jewels": {
-      if (!args) throw new Error("Missing arguments");
-      const buildContext = {
-        buildService: deps.contextBuilder.buildHandlerContext().buildService
-      };
-      return await handleAnalyzeClusterJewels(buildContext, {
-        build_name: args.build_name as string
-      });
-    }
-
-    case "generate_shopping_list": {
-      if (!deps.tradeClient) {
-        throw new Error("Trade API is not enabled. Set POE_TRADE_ENABLED=true to enable.");
-      }
-      if (!args) throw new Error("Missing arguments");
-      const shoppingContext = {
-        buildService: deps.contextBuilder.buildHandlerContext().buildService,
-        tradeClient: deps.tradeClient,
-        statMapper: deps.statMapper || undefined,
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleGenerateShoppingList(shoppingContext, {
-        build_name: args.build_name as string,
-        league: args.league as string,
-        budget: args.budget_tier as 'budget' | 'medium' | 'endgame' | undefined
-      });
-    }
-
     // ========================================
     // poe.ninja API Tools
     // ========================================
-    case "get_currency_rates": {
-      if (!args) throw new Error("Missing arguments");
-      const ninjaContext = {
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleGetCurrencyRates(ninjaContext, args as Parameters<typeof handleGetCurrencyRates>[1]);
-    }
-
-    case "find_arbitrage": {
-      if (!args) throw new Error("Missing arguments");
-      const ninjaContext = {
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleFindArbitrage(ninjaContext, args as Parameters<typeof handleFindArbitrage>[1]);
-    }
-
-    case "calculate_trading_profit": {
-      if (!args) throw new Error("Missing arguments");
-      const ninjaContext = {
-        ninjaClient: deps.ninjaClient
-      };
-      return await handleCalculateTradingProfit(ninjaContext, args as Parameters<typeof handleCalculateTradingProfit>[1]);
-    }
-
     // Build Goals Tools
     case "get_build_issues": {
       const goalsContext = {
@@ -812,50 +582,6 @@ export async function routeToolCall(
       return await handleGetPassiveUpgrades(upgradesContext, focus, maxResults);
     }
 
-    case "analyze_build_cluster_jewels":
-      return await handleAnalyzeBuildClusterJewels({
-        getLuaClient: deps.getLuaClient,
-        ensureLuaClient: deps.ensureLuaClient,
-      });
-
-    case "suggest_watchers_eye":
-      return await handleSuggestWatchersEye({
-        getLuaClient: deps.getLuaClient,
-        ensureLuaClient: deps.ensureLuaClient,
-      });
-
-    case "check_boss_readiness":
-      if (!args?.boss) throw new Error("Missing boss name");
-      return await handleCheckBossReadiness(
-        { getLuaClient: deps.getLuaClient, ensureLuaClient: deps.ensureLuaClient },
-        args.boss as string
-      );
-
-    case "plan_leveling":
-      return await handlePlanLeveling(
-        {
-          getLuaClient: deps.getLuaClient,
-          ensureLuaClient: deps.ensureLuaClient,
-          readBuild: (name: string) =>
-            deps.contextBuilder.buildHandlerContext().buildService.readBuild(name),
-        },
-        args || {}
-      );
-
-    case "suggest_masteries":
-      return await handleSuggestMasteries({
-        getLuaClient: deps.getLuaClient,
-        ensureLuaClient: deps.ensureLuaClient,
-      });
-
-    case "find_best_anointment":
-      if (!args?.slot || typeof args.slot !== 'string') throw new Error('find_best_anointment requires a slot');
-      return await handleFindBestAnointment({ getLuaClient: deps.getLuaClient, ensureLuaClient: deps.ensureLuaClient }, { slot: args.slot, focus: args.focus as 'dps' | 'defence' | 'both' | undefined, max_results: args.max_results as number | undefined });
-
-    case "generate_weighted_trade_query":
-      if (!args?.slot || typeof args.slot !== 'string') throw new Error('generate_weighted_trade_query requires a slot');
-      return await handleGenerateWeightedTradeQuery({ getLuaClient: deps.getLuaClient, ensureLuaClient: deps.ensureLuaClient }, { slot: args.slot, league: args.league as string | undefined, options: args.options as Record<string, unknown> | undefined });
-
     case "get_build_notes":
       if (!args?.build_name) throw new Error("Missing build_name");
       return await handleGetBuildNotes(deps.contextBuilder.buildHandlerContext(), args.build_name as string);
@@ -864,20 +590,6 @@ export async function routeToolCall(
       if (!args?.build_name) throw new Error("Missing build_name");
       if (args?.notes == null) throw new Error("Missing notes");
       return await handleSetBuildNotes(deps.contextBuilder.buildHandlerContext(), args.build_name as string, args.notes as string);
-
-    case "gem_upgrade_path":
-      return await handleGemUpgradePath(
-        deps.contextBuilder.buildSkillGemContext(),
-        args || {}
-      );
-
-    case "suggest_crafting": {
-      const craftingContext = {
-        getLuaClient: deps.getLuaClient,
-        ninjaClient: deps.ninjaClient,
-      };
-      return await handleSuggestCrafting(craftingContext, args as Parameters<typeof handleSuggestCrafting>[1]);
-    }
 
     case "classify_item_affixes":
       return await handleClassifyItemAffixes({ mod_lines: (args?.mod_lines as string[]) ?? [] });
