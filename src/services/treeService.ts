@@ -124,13 +124,24 @@ export class TreeService {
 
         try {
           const node = this.parseNodeContent(nodeId, nodeContent);
-          if (node) {
+          // PoE2 trees nest "[1]={id=..}" connection tables; only keep real nodes.
+          const isRealNode = /(?:\["skill"\]|\bskill)\s*=\s*\d+/.test(nodeContent);
+          if (node && (isRealNode || node.name)) {
             nodes.set(nodeId, node);
           }
         } catch (error) {
           // Skip malformed nodes
           continue;
         }
+      }
+    }
+
+    // PoE2 trees list "connections" once per edge; mirror them so pathing sees both directions.
+    for (const [id, node] of nodes) {
+      for (const target of node.out ?? []) {
+        const other = nodes.get(target);
+        if (!other) continue;
+        if (!(other.in ?? []).includes(id)) other.in = [...(other.in ?? []), id];
       }
     }
 
@@ -145,17 +156,20 @@ export class TreeService {
       skill: parseInt(nodeId),
     };
 
+    // PoE1 trees quote keys (["name"]=), PoE2 trees don't (name=).
+    const key = (k: string) => `(?:\\["${k}"\\]|(?<![\\w"])${k})\\s*=\\s*`;
+
     // Extract name
-    const nameMatch = content.match(/\["name"\]\s*=\s*"([^"]+)"/);
+    const nameMatch = content.match(new RegExp(key("name") + '"([^"]+)"'));
     if (nameMatch) node.name = nameMatch[1];
 
     // Extract icon
-    const iconMatch = content.match(/\["icon"\]\s*=\s*"([^"]+)"/);
+    const iconMatch = content.match(new RegExp(key("icon") + '"([^"]+)"'));
     if (iconMatch) node.icon = iconMatch[1];
 
     // Extract stats (can be multiple)
     const stats: string[] = [];
-    const statsMatch = content.match(/\["stats"\]\s*=\s*\{([^}]+)\}/);
+    const statsMatch = content.match(new RegExp(key("stats") + "\\{([^}]+)\\}"));
     if (statsMatch) {
       const statsContent = statsMatch[1];
       const statPattern = /"([^"]+)"/g;
@@ -167,7 +181,7 @@ export class TreeService {
     if (stats.length > 0) node.stats = stats;
 
     // Extract boolean flags
-    const isTrue = (key: string) => new RegExp(`\\["${key}"\\]\\s*=\\s*true`).test(content);
+    const isTrue = (k: string) => new RegExp(key(k) + "true").test(content);
     if (isTrue("isKeystone")) node.isKeystone = true;
     if (isTrue("isNotable")) node.isNotable = true;
     if (isTrue("isMastery")) node.isMastery = true;
@@ -175,9 +189,21 @@ export class TreeService {
     if (isTrue("isAscendancyStart")) node.isAscendancyStart = true;
 
     // Extract ascendancy name if present
-    const ascendancyNameMatch = content.match(/\["ascendancyName"\]\s*=\s*"([^"]+)"/);
+    const ascendancyNameMatch = content.match(new RegExp(key("ascendancyName") + '"([^"]+)"'));
     if (ascendancyNameMatch) {
       node.ascendancyName = ascendancyNameMatch[1];
+    }
+
+    // PoE2: connections={ [1]={ id=123, orbit=0 }, ... }
+    const connStart = content.search(new RegExp(key("connections") + "\\{"));
+    if (connStart >= 0) {
+      let depth = 0, i = content.indexOf("{", connStart), end = i;
+      for (; end < content.length; end++) {
+        if (content[end] === "{") depth++;
+        else if (content[end] === "}" && --depth === 0) break;
+      }
+      const ids = [...content.slice(i, end).matchAll(/\bid\s*=\s*(\d+)/g)].map(m => m[1]);
+      if (ids.length) node.out = ids;
     }
 
     // Extract connections (allowing for multiline and nested content)
