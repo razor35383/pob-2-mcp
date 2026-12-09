@@ -262,33 +262,6 @@ export function getToolSchemas(): ToolSchema[] {
       },
     },
     {
-      name: "list_craftable_mods",
-      description: "List the crafting bench mods an item class can take at a given item level, from Path of Building's ModMaster table. Use it to answer 'what can I put in the open suffix', and to say what a higher item level would unlock. A craft occupies a slot of its own type, so check the type of the affix being replaced, not only the one being added. LIMITS: bench crafts only, no essences, fossils or veiled mods, and no metacrafting. It does not know what the item already has, so pair it with classify_item_affixes.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          item_class: {
-            type: "string",
-            description: "Item class as PoB names it: 'Body Armour', 'Helmet', 'Gloves', 'Boots', 'Shield', 'Ring', 'Amulet', 'Belt', 'Quiver', 'Wand', 'Bow', 'Staff', 'Sceptre', 'Dagger', 'Claw', 'One Handed Sword', and so on. A wrong value returns the full list of known classes.",
-          },
-          item_level: {
-            type: "number",
-            description: "The item's item level. Crafts requiring a higher level are reported separately rather than hidden.",
-          },
-          affix_type: {
-            type: "string",
-            enum: ["Prefix", "Suffix"],
-            description: "Restrict to the slot type you actually have open.",
-          },
-          search: {
-            type: "string",
-            description: "Optional wording, affix name, group or mod tag filter (e.g. 'Cold Resistance', 'life').",
-          },
-        },
-        required: ["item_class", "item_level"],
-      },
-    },
-    {
       name: "find_affix_tiers",
       description: "Look up every tier of a rollable affix in Path of Building's ModExplicit table (ModItem on older installs): prefix or suffix, minimum item level, the value range per entry, and the base tags it can roll on. Displays affix names and item levels without inventing T1/T2 labels from filtered result order. Use it to price an affix before pricing an item, since a top-tier rare suffix often replaces a costly unique built around the same stat. LIMITS: slot filtering uses PoB's base tags, not slot names. Body armour bases carry str_armour / dex_armour / int_armour and their hybrids; influenced variants add a suffix like _elder or _shaper; a plain 'armour' tag exists too and does not cover the attribute-specific ones. Pass several tags when unsure. Mods whose spawn weights are all zero are excluded unless include_unobtainable is set.",
       inputSchema: {
@@ -911,6 +884,28 @@ export function getLuaToolSchemas(): ToolSchema[] {
       },
     },
     {
+      name: "set_gem_quality",
+      description: "Set the quality of a skill gem (PoE2 support gems have no quality)",
+      inputSchema: {
+        type: "object",
+        properties: {
+          group_index: {
+            type: "number",
+            description: "Socket group index (1-based)",
+          },
+          gem_index: {
+            type: "number",
+            description: "Gem index within group (1-based)",
+          },
+          quality: {
+            type: "number",
+            description: "Quality percentage (0-20, higher only via corruption)",
+          },
+        },
+        required: ["group_index", "gem_index", "quality"],
+      },
+    },
+    {
       name: "remove_skill",
       description: "Remove an entire socket group",
       inputSchema: {
@@ -1275,7 +1270,7 @@ export function getSkillGemToolSchemas(): ToolSchema[] {
     {
       name: "analyze_skill_links",
       truncatable: true,
-      description: "Analyze skill gem setup and evaluate support gem choices. Detects build archetype, rates each support gem, and identifies issues with current setup.",
+      description: "List the build's skill groups: active skill gems with level and quality, their support gems, which group is the main skill, and anything disabled or under-levelled. Reads the build file directly.",
       inputSchema: {
         type: "object",
         properties: {
@@ -1285,7 +1280,7 @@ export function getSkillGemToolSchemas(): ToolSchema[] {
           },
           skill_index: {
             type: "number",
-            description: "Which skill to analyze (0 = main skill, default: 0)",
+            description: "Show only this skill group (0-based, as numbered in the full listing). Omit to list all groups.",
           },
         },
         required: ["build_name"],

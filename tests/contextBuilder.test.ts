@@ -11,7 +11,6 @@ const mockTreeService = mock<ContextDependencies['treeService']>();
 const mockWatchService = mock<ContextDependencies['watchService']>();
 const mockValidationService = mock<ContextDependencies['validationService']>();
 const mockExportService = mock<ContextDependencies['exportService']>();
-const mockSkillGemService = mock<ContextDependencies['skillGemService']>();
 const mockLuaClient = mock<ReturnType<ContextDependencies['getLuaClient']>>();
 
 const mockDeps: ContextDependencies = {
@@ -20,7 +19,6 @@ const mockDeps: ContextDependencies = {
   watchService: mockWatchService,
   validationService: mockValidationService,
   exportService: mockExportService,
-  skillGemService: mockSkillGemService,
   pobDirectory: '/test/pob',
   luaEnabled: true,
   getLuaClient: () => mockLuaClient,
@@ -96,11 +94,10 @@ describe('ContextBuilder', () => {
   });
 
   describe('buildSkillGemContext', () => {
-    it('should return context with buildService and skillGemService', () => {
+    it('should return context with buildService', () => {
       const context = builder.buildSkillGemContext();
 
       expect(context.buildService).toBe(mockBuildService);
-      expect(context.skillGemService).toBe(mockSkillGemService);
     });
   });
 

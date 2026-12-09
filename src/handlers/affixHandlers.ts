@@ -58,46 +58,6 @@ export async function handleClassifyItemAffixes(args: { mod_lines: string[] }) {
   });
 }
 
-export async function handleListCraftableMods(args: {
-  item_class: string;
-  item_level: number;
-  affix_type?: string;
-  search?: string;
-}) {
-  return wrapHandler("list craftable mods", async () => {
-    const result = findCraftableMods({
-      itemClass: args.item_class,
-      itemLevel: args.item_level,
-      affixType: affixType(args.affix_type),
-      search: args.search,
-    });
-
-    if (!result.mods.length && !result.lockedByItemLevel.length) {
-      return text([
-        `No bench crafts found for item class "${args.item_class}".`,
-        "",
-        `Known item classes: ${result.knownItemClasses.join(", ")}`,
-      ]);
-    }
-
-    const render = (mods: typeof result.mods) =>
-      mods.map((mod) => `  [${mod.type}] ilvl ${mod.level} "${mod.affix}" ${mod.statLines.join(" / ")}${mod.statLines.length > 1 ? "  (hybrid: one affix)" : ""}`);
-
-    return text([
-      `=== Bench Crafts for ${args.item_class} at item level ${args.item_level} ===`,
-      "",
-      "A craft occupies a slot of its own type, so a prefix craft cannot fill an open suffix.",
-      "",
-      `Available (${result.mods.length}):`,
-      ...render(result.mods),
-      "",
-      ...(result.lockedByItemLevel.length
-        ? [`Locked by item level (${result.lockedByItemLevel.length}), listed so you can say what a higher base would buy:`, ...render(result.lockedByItemLevel)]
-        : []),
-    ]);
-  });
-}
-
 export async function handleFindAffixTiers(args: {
   search: string;
   affix_type?: string;

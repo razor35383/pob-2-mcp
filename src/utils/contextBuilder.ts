@@ -10,7 +10,6 @@ import type { TreeService } from '../services/treeService.js';
 import type { WatchService } from '../services/watchService.js';
 import type { ValidationService } from '../services/validationService.js';
 import type { BuildExportService } from '../services/buildExportService.js';
-import type { SkillGemService } from '../services/skillGemService.js';
 import type { PoBLuaApiClient } from '../pobLuaBridge.js';
 
 /**
@@ -80,7 +79,6 @@ export interface ExportContext {
  */
 interface SkillGemContext {
   buildService: BuildService;
-  skillGemService: SkillGemService;
   pobDirectory: string;
   getLuaClient: () => PoBLuaApiClient | null;
   ensureLuaClient: () => Promise<void>;
@@ -116,7 +114,6 @@ export interface ContextDependencies {
   watchService: WatchService;
   validationService: ValidationService;
   exportService: BuildExportService;
-  skillGemService: SkillGemService;
   pobDirectory: string;
   luaEnabled: boolean;
   getLuaClient: () => PoBLuaApiClient | null;
@@ -210,7 +207,6 @@ export class ContextBuilder {
   buildSkillGemContext(): SkillGemContext {
     return {
       buildService: this.deps.buildService,
-      skillGemService: this.deps.skillGemService,
       pobDirectory: this.deps.pobDirectory,
       getLuaClient: this.deps.getLuaClient,
       ensureLuaClient: this.deps.ensureLuaClient,

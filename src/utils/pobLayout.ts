@@ -95,6 +95,12 @@ export function resolvePoBLayout(explicitSrc?: string): PoBLayout {
     if (src) return macAppLayout(bundle, src);
   }
 
+  // Windows: the PoE2 installer puts the engine data (TreeData, Data,
+  // GameVersions.lua) straight into %APPDATA%. It has no HeadlessWrapper.lua,
+  // so the Lua bridge still needs a checkout, but XML-mode tree analysis works.
+  const installed = windowsPoE2Install();
+  if (installed) return checkoutLayout(installed);
+
   return checkoutLayout(path.join(os.homedir(), "Projects", "PathOfBuilding", "src"));
 }
 
@@ -102,11 +108,45 @@ export function resolvePoBLayout(explicitSrc?: string): PoBLayout {
 export const resolveConfiguredPoBLayout = (): PoBLayout =>
   resolvePoBLayout(process.env.POB_PATH || process.env.POB_FORK_PATH);
 
+const POE2_FOLDER = "Path of Building (PoE2)";
+
+function windowsPoE2Install(): string | null {
+  if (process.platform !== "win32" || !process.env.APPDATA) return null;
+  const dir = path.join(process.env.APPDATA, "Path of Building Community (PoE2)");
+  return exists(path.join(dir, "TreeData")) ? dir : null;
+}
+
+/**
+ * PoE2's PoB writes builds to "<Documents>\Path of Building (PoE2)\Builds".
+ * Documents is often redirected into OneDrive and its folder name is
+ * localized there (e.g. "Документы"), so look one level under the home and
+ * OneDrive roots for any folder that holds a PoE2 builds directory.
+ */
+function windowsPoE2BuildsDirectory(): string | null {
+  const roots = [os.homedir(), process.env.OneDrive, process.env.OneDriveConsumer].filter(Boolean) as string[];
+  for (const root of roots) {
+    let children: string[] = [];
+    try {
+      children = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+    } catch {
+      continue;
+    }
+    for (const child of children) {
+      const builds = path.join(root, child, POE2_FOLDER, "Builds");
+      if (exists(builds)) return builds;
+    }
+  }
+  return null;
+}
+
 /** Where the installed PoB actually writes builds. */
 export function defaultBuildsDirectory(): string {
   const home = os.homedir();
+  if (process.platform === "win32") {
+    return windowsPoE2BuildsDirectory() ?? path.join(home, "Documents", POE2_FOLDER, "Builds");
+  }
   if (process.platform !== "darwin") {
-    return path.join(home, "Documents", "Path of Building", "Builds");
+    return path.join(home, "Documents", POE2_FOLDER, "Builds");
   }
   // current port uses Application Support; the older Qt port used ~/Path of Building
   const appSupport = path.join(home, "Library", "Application Support", "Path of Building", "Builds");

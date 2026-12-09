@@ -307,7 +307,7 @@ type ValidationSeverity = 'critical' | 'warning' | 'info';
 
 export interface ValidationIssue {
   severity: ValidationSeverity;
-  category: 'resistances' | 'defenses' | 'immunities' | 'mana' | 'accuracy' | 'general';
+  category: 'resistances' | 'defenses' | 'immunities' | 'mana' | 'spirit' | 'accuracy' | 'general';
   title: string;
   description: string;
   currentValue?: string | number;

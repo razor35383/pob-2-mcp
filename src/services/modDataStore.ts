@@ -252,7 +252,20 @@ function loadFile(fileName: string, source: ModEntry["source"]): ModEntry[] {
 
 export const loadExplicitMods = (): ModEntry[] => loadFile("ModExplicit.lua", "explicit");
 
-export const loadMasterMods = (): ModEntry[] => loadFile("ModMaster.lua", "master");
+const NO_BENCH: ModEntry[] = [];
+
+/**
+ * Bench crafts. PoE2 has no crafting bench, so its PoB ships no ModMaster.lua:
+ * treat a missing file as "no bench crafts" rather than "no affix data".
+ */
+export const loadMasterMods = (): ModEntry[] => {
+  try {
+    return loadFile("ModMaster.lua", "master");
+  } catch (error) {
+    if (error instanceof ModDataUnavailableError) return NO_BENCH;
+    throw error;
+  }
+};
 
 let combined: { explicit: ModEntry[]; master: ModEntry[]; all: ModEntry[] } | null = null;
 

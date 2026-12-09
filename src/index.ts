@@ -26,7 +26,6 @@ import { TreeService } from "./services/treeService.js";
 import { WatchService } from "./services/watchService.js";
 import { ValidationService } from "./services/validationService.js";
 import { BuildExportService } from "./services/buildExportService.js";
-import { SkillGemService } from "./services/skillGemService.js";
 
 // Import utilities
 import { ContextBuilder } from "./utils/contextBuilder.js";
@@ -48,7 +47,6 @@ class PoBMCPServer {
   private watchService: WatchService;
   private validationService: ValidationService;
   private exportService: BuildExportService;
-  private skillGemService: SkillGemService;
 
   // Context builder
   private contextBuilder: ContextBuilder;
@@ -97,7 +95,6 @@ class PoBMCPServer {
     this.watchService = new WatchService(this.pobDirectory, this.buildService);
     this.validationService = new ValidationService();
     this.exportService = new BuildExportService(this.pobDirectory);
-    this.skillGemService = new SkillGemService();
 
     // Initialize server modules
 
@@ -111,7 +108,6 @@ class PoBMCPServer {
       watchService: this.watchService,
       validationService: this.validationService,
       exportService: this.exportService,
-      skillGemService: this.skillGemService,
       pobDirectory: this.pobDirectory,
       luaEnabled: luaEnabled,
       getLuaClient: () => this.luaClientManager.getClient(),

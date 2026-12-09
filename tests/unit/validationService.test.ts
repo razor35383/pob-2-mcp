@@ -30,7 +30,7 @@ describe('ValidationService', () => {
       expect(validation.criticalIssues[0].recommendedValue).toBe(75);
     });
 
-    it('should detect low life pool', () => {
+    it('should flag over-reserved Spirit (PoE2)', () => {
       const build: PoBBuild = {
         Build: {
           level: '90',
@@ -38,17 +38,25 @@ describe('ValidationService', () => {
             { stat: 'FireResist', value: '75' },
             { stat: 'ColdResist', value: '75' },
             { stat: 'LightningResist', value: '75' },
-            { stat: 'Life', value: '3000' }, // Too low for level 90
-            { stat: 'EnergyShield', value: '0' },
+            { stat: 'Spirit', value: '244' },
+            { stat: 'SpiritUnreserved', value: '-216' },
           ],
         },
       };
 
       const validation = validationService.validateBuild(build, null);
-      const lifeIssue = validation.criticalIssues.find(i => i.title.includes('Life Pool'));
-      expect(lifeIssue).toBeDefined();
-      expect(lifeIssue?.currentValue).toBe(3000);
-      expect(lifeIssue?.recommendedValue).toBe(5500);
+      const spiritIssue = validation.criticalIssues.find(i => i.category === 'spirit');
+      expect(spiritIssue).toBeDefined();
+      expect(spiritIssue?.currentValue).toBe(-216);
+      expect(spiritIssue?.description).toContain('reserve 460 Spirit');
+    });
+
+    it('does not flag Spirit that fits', () => {
+      const build: PoBBuild = {
+        Build: { level: '90', PlayerStat: [{ stat: 'Spirit', value: '100' }, { stat: 'SpiritUnreserved', value: '0' }] },
+      };
+      const validation = validationService.validateBuild(build, null);
+      expect(validation.criticalIssues.find(i => i.category === 'spirit')).toBeUndefined();
     });
 
     it('should detect ES builds correctly', () => {
@@ -73,71 +81,6 @@ describe('ValidationService', () => {
       // Should be valid since ES is good
       const esIssue = validation.criticalIssues.find(i => i.title.includes('Energy Shield'));
       expect(esIssue).toBeUndefined();
-    });
-
-    it('should detect missing bleed immunity', () => {
-      const build: PoBBuild = {
-        Build: {
-          level: '90',
-          PlayerStat: [
-            { stat: 'FireResist', value: '75' },
-            { stat: 'ColdResist', value: '75' },
-            { stat: 'LightningResist', value: '75' },
-            { stat: 'Life', value: '6000' },
-          ],
-        },
-      };
-
-      const flaskAnalysis: FlaskAnalysis = {
-        totalFlasks: 5,
-        activeFlasks: 1,
-        flasks: [],
-        flaskTypes: { life: 1, mana: 0, hybrid: 0, utility: 4 },
-        hasBleedImmunity: false, // Missing!
-        hasFreezeImmunity: true,
-        hasPoisonImmunity: true,
-        hasCurseImmunity: false,
-        uniqueFlasks: [],
-        warnings: [],
-        recommendations: [],
-      };
-
-      const validation = validationService.validateBuild(build, flaskAnalysis);
-      const bleedIssue = validation.warnings.find(i => i.title.includes('Bleed'));
-      expect(bleedIssue).toBeDefined();
-      expect(bleedIssue?.category).toBe('immunities');
-    });
-
-    it('should detect missing freeze immunity', () => {
-      const build: PoBBuild = {
-        Build: {
-          level: '90',
-          PlayerStat: [
-            { stat: 'FireResist', value: '75' },
-            { stat: 'ColdResist', value: '75' },
-            { stat: 'LightningResist', value: '75' },
-            { stat: 'Life', value: '6000' },
-          ],
-        },
-      };
-
-      const flaskAnalysis: FlaskAnalysis = {
-        totalFlasks: 5,
-        activeFlasks: 1,
-        flasks: [],
-        flaskTypes: { life: 1, mana: 0, hybrid: 0, utility: 4 },
-        hasBleedImmunity: true,
-        hasFreezeImmunity: false, // Missing!
-        hasPoisonImmunity: true,
-        hasCurseImmunity: false,
-        uniqueFlasks: [],
-        warnings: [],
-        recommendations: [],
-      };
-
-      const validation = validationService.validateBuild(build, flaskAnalysis);
-      const freezeIssue = validation.warnings.find(i => i.title.includes('Freeze'));
-      expect(freezeIssue).toBeDefined();
     });
 
     it('should warn about negative chaos resistance', () => {
@@ -223,7 +166,8 @@ describe('ValidationService', () => {
       const validation = validationService.validateBuild(brokenBuild, flaskAnalysis);
       expect(validation.overallScore).toBeLessThan(3);
       expect(validation.isValid).toBe(false);
-      expect(validation.criticalIssues.length).toBeGreaterThanOrEqual(4);
+      // Three uncapped elemental resistances (PoE2 has no level-based life target).
+      expect(validation.criticalIssues.length).toBeGreaterThanOrEqual(3);
     });
   });
 

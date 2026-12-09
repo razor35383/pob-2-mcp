@@ -1,11 +1,12 @@
 import { describe, it, expect } from '@jest/globals';
-import { handleClassifyItemAffixes, handleFindAffixTiers, handleListCraftableMods } from '../../src/handlers/affixHandlers.js';
-import { loadExplicitMods, ModDataUnavailableError } from '../../src/services/modDataStore.js';
+import { handleClassifyItemAffixes, handleFindAffixTiers } from '../../src/handlers/affixHandlers.js';
+import { loadExplicitMods, loadMasterMods, ModDataUnavailableError } from '../../src/services/modDataStore.js';
 
 const installed = ((): boolean => {
   try {
     loadExplicitMods();
-    return true;
+    // These assertions name PoE1 affixes; PoE2 data (no crafting bench) skips them.
+    return loadMasterMods().length > 0;
   } catch (error) {
     if (error instanceof ModDataUnavailableError) return false;
     throw error;
@@ -42,10 +43,4 @@ withPoB('affix tools', () => {
     expect(text).toContain('Base tags are PoB\'s own vocabulary');
   });
 
-  it('separates the crafts an item level locks out from the ones it can take', async () => {
-    const text = textOf(await handleListCraftableMods({ item_class: 'Body Armour', item_level: 45, affix_type: 'Suffix', search: 'Fire Resistance' }));
-
-    expect(text).toMatch(/Available \(2\):[\s\S]*\+\(21-28\)% to Fire Resistance/);
-    expect(text).toMatch(/Locked by item level[\s\S]*\+\(29-35\)% to Fire Resistance/);
-  });
 });

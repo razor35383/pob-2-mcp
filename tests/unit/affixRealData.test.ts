@@ -5,14 +5,15 @@
  */
 
 import { describe, it, expect } from '@jest/globals';
-import { loadAllMods, loadExplicitMods, ModDataUnavailableError } from '../../src/services/modDataStore.js';
+import { loadAllMods, loadExplicitMods, loadMasterMods, ModDataUnavailableError } from '../../src/services/modDataStore.js';
 import { resolveAffixes } from '../../src/services/affixMatcher.js';
 import { findAffixTiers, findCraftableMods } from '../../src/services/affixQuery.js';
 
 const installed = ((): boolean => {
   try {
     loadExplicitMods();
-    return true;
+    // These assertions name PoE1 affixes; PoE2 data (no crafting bench) skips them.
+    return loadMasterMods().length > 0;
   } catch (error) {
     if (error instanceof ModDataUnavailableError) return false;
     throw error;

@@ -14,7 +14,7 @@ import { handleCompareTrees, handleGetNearbyNodes, handleFindPath, handleConnect
 import { handleGetBuildIssues, formatIssuesResponse } from "../handlers/buildGoalsHandlers.js";
 import { handleLuaStart, handleLuaStop, handleLuaNewBuild, handleLuaSaveBuild, handleLuaLoadBuild, handleLuaImportCode, handleLuaImportPobb, handleLuaGetAilments, handleLuaGetTimelessJewels, handleLuaSimulate, handleLuaStatWeights, handleParseItem, handleExportFullStats, handleBatchModify,
   handleLuaGetStats, handleLuaGetBuildSnapshot, handleLuaGetTree, handleLuaSetTree, handleSearchTreeNodes, handleLuaGetBuildInfo, handleLuaReloadBuild, handleUpdateTreeDelta, handleCreateSpec, handleListSpecs, handleSelectSpec, handleDeleteSpec, handleRenameSpec, handleListItemSets, handleSelectItemSet } from "../handlers/luaHandlers.js";
-import { handleAddItem, handleGetEquippedItems, handleToggleFlask, handleGetSkillSetup, handleSetMainSkill, handleCreateSocketGroup, handleAddGem, handleSetGemLevel, handleRemoveSkill, handleRemoveGem, handleSetupSkillWithGems, handleAddMultipleItems, handleSetSocketGroupEnabled, handleSetGemEnabled } from "../handlers/itemSkillHandlers.js";
+import { handleAddItem, handleGetEquippedItems, handleToggleFlask, handleGetSkillSetup, handleSetMainSkill, handleCreateSocketGroup, handleAddGem, handleSetGemLevel, handleSetGemQuality, handleRemoveSkill, handleRemoveGem, handleSetupSkillWithGems, handleAddMultipleItems, handleSetSocketGroupEnabled, handleSetGemEnabled } from "../handlers/itemSkillHandlers.js";
 import { handleAnalyzeDefenses, handleSuggestOptimalNodes, handleOptimizeTree } from "../handlers/optimizationHandlers.js";
 import { handleAnalyzeItems } from "../handlers/advancedOptimizationHandlers.js";
 import { handleGetConfig, handleSetConfig, handleSetEnemyStats, handleSaveConfigPreset, handleLoadConfigPreset, handleListConfigPresets } from "../handlers/configHandlers.js";
@@ -22,7 +22,7 @@ import { handleValidateBuild } from "../handlers/validationHandlers.js";
 import { handleExportBuild, handleSaveTree, handleSnapshotBuild, handleListSnapshots, handleRestoreSnapshot, handleExportBuildSummary } from "../handlers/exportHandlers.js";
 import { handleAnalyzeSkillLinks } from "../handlers/skillGemHandlers.js";
 import * as toolSchemas from "./toolSchemas.js";
-import { handleClassifyItemAffixes, handleListCraftableMods, handleFindAffixTiers } from "../handlers/affixHandlers.js";
+import { handleClassifyItemAffixes, handleFindAffixTiers } from "../handlers/affixHandlers.js";
 
 export interface ToolRouterDependencies {
   contextBuilder: ContextBuilder;
@@ -421,6 +421,10 @@ export async function routeToolCall(
       if (!args) throw new Error("Missing arguments");
       return await handleSetGemLevel(itemSkillContext, args.group_index as number, args.gem_index as number, args.level as number);
 
+    case "set_gem_quality":
+      if (!args) throw new Error("Missing arguments");
+      return await handleSetGemQuality(itemSkillContext, args.group_index as number, args.gem_index as number, args.quality as number, undefined);
+
     case "remove_skill":
       if (!args) throw new Error("Missing arguments");
       return await handleRemoveSkill(itemSkillContext, args.group_index as number);
@@ -593,14 +597,6 @@ export async function routeToolCall(
 
     case "classify_item_affixes":
       return await handleClassifyItemAffixes({ mod_lines: (args?.mod_lines as string[]) ?? [] });
-
-    case "list_craftable_mods":
-      return await handleListCraftableMods({
-        item_class: String(args?.item_class ?? ""),
-        item_level: Number(args?.item_level ?? 0),
-        affix_type: args?.affix_type === undefined ? undefined : String(args.affix_type),
-        search: args?.search === undefined ? undefined : String(args.search),
-      });
 
     case "find_affix_tiers":
       return await handleFindAffixTiers({
