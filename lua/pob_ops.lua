@@ -276,6 +276,8 @@ function M.export_stats(fields)
     "FireResist", "ColdResist", "LightningResist", "ChaosResist",
     "BlockChance", "SpellBlockChance",
     "LifeRegen", "Mana", "ManaRegen", "ManaUnreserved",
+    -- PoE2: persistent skills reserve Spirit; HitChance feeds the accuracy check.
+    "Spirit", "SpiritUnreserved", "HitChance",
     "Ward", "DodgeChance", "SpellDodgeChance",
     "TotalEHP", "PhysicalDamageReduction",
     "AttackDodgeChance", "EffectiveMovementSpeedMod",

@@ -1248,7 +1248,7 @@ export function getValidationToolSchemas(): ToolSchema[] {
     {
       name: "validate_build",
       truncatable: true,
-      description: "Comprehensive build validation: resistances, life pool, defensive layers (avoidance/mitigation/recovery), mana sustain, accuracy, flask immunities, damage scaling. Provides prioritized critical/warning/info recommendations. PREFER this over get_build_issues — it covers both in one call. It does NOT report per-damage-type max hits, so use analyze_defenses when the question is which damage type kills the character or where a defensive point should go.",
+      description: "Build validation from the build's own numbers: elemental and chaos resistances, Spirit over-reservation, unreserved mana and regeneration, and hit chance. Gives prioritized critical/warning/info items. It does NOT report per-damage-type max hits, so use analyze_defenses when the question is which damage type kills the character or where a defensive point should go.",
       inputSchema: {
         type: "object",
         properties: {
