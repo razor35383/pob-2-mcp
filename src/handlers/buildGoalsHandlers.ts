@@ -117,7 +117,10 @@ export async function handleGetBuildIssues(context: BuildGoalsHandlerContext) {
       const items = await luaClient.getItems();
       if (Array.isArray(items)) {
         // Find jewel slots that are empty (id === 0)
-        const jewelSlots = items.filter(it => it.slot && /jewel/i.test(it.slot));
+        // "<Gear> Jewel Socket N" are PoE2's per-item rune/soul-core sockets,
+        // not passive-tree jewel sockets; and hidden slots aren't usable.
+        const jewelSlots = items.filter(it => it.slot && /jewel/i.test(it.slot)
+          && !/Jewel Socket \d+$/i.test(it.slot) && it.shown !== false);
         const emptyJewelSlots = jewelSlots.filter(it => !it.id || it.id === 0);
         if (emptyJewelSlots.length > 0) {
           issues.push({
@@ -137,6 +140,8 @@ export async function handleGetBuildIssues(context: BuildGoalsHandlerContext) {
           if (!it.slot || !isEquippableGearSlot(it.slot)) continue;
           if (!isGearSlotVisible(it.slot, { shown: it.shown })) continue;
           if (/flask/i.test(it.slot)) continue;
+          // PoE2 Arm/Leg slots are optional league-mechanic limbs, not gear.
+          if (/^(arm|leg) \d+$/i.test(it.slot)) continue;
           issues.push({
             severity: 'warning',
             category: 'items',

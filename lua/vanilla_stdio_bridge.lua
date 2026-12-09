@@ -253,21 +253,23 @@ local function reply(value)
   io.flush()
 end
 
--- Class name → classId mapping (PoE1)
-local CLASS_IDS = {
-  Scion=0, Marauder=1, Ranger=2, Witch=3, Duelist=4, Templar=5, Shadow=6,
-  scion=0, marauder=1, ranger=2, witch=3, duelist=4, templar=5, shadow=6,
-}
--- Ascendancy index matches the order in the tree data ascendancies array (1-based)
-local ASCENDANCY_IDS = {
-  [0] = { Ascendant=1 },
-  [1] = { Juggernaut=1, Berserker=2, Chieftain=3 },
-  [2] = { Raider=1, Deadeye=2, Pathfinder=3 },
-  [3] = { Occultist=1, Elementalist=2, Necromancer=3 },
-  [4] = { Slayer=1, Gladiator=2, Champion=3 },
-  [5] = { Inquisitor=1, Hierophant=2, Guardian=3 },
-  [6] = { Assassin=1, Trickster=2, Saboteur=3 },
-}
+-- Class / ascendancy lookup by name, from the loaded tree data. The ids differ
+-- between games (PoE2 has its own classes), so nothing is hard-coded here.
+local function resolveClass(spec, className, ascendancy)
+  local classes = spec and spec.tree and spec.tree.classes
+  if not classes then return 0, 0 end
+  local want = className and className:lower()
+  local wantAsc = ascendancy and ascendancy:lower()
+  for id, cls in pairs(classes) do
+    local match = want and cls.name and cls.name:lower() == want
+    local ascId = 0
+    for aid, asc in pairs(cls.classes or {}) do
+      if wantAsc and asc.name and asc.name:lower() == wantAsc then ascId = aid end
+    end
+    if match or (not want and ascId ~= 0) then return id, ascId end
+  end
+  return 0, 0
+end
 
 -- Evaluate upstream PoB's native anoint simulation without altering the loaded build.
 -- This follows NotableDBControl's MiscCalculator approach, while restoring the UI
@@ -395,9 +397,8 @@ handlers.new_build = function(params)
   restoreSharedData()
   lastLoadError = nil
   if params and (params.className or params.ascendancy) then
-    local classId = params.className and (CLASS_IDS[params.className] or CLASS_IDS[params.className:lower()]) or 0
-    local ascendId = params.ascendancy and ASCENDANCY_IDS[classId] and ASCENDANCY_IDS[classId][params.ascendancy] or 0
     if build and build.spec then
+      local classId, ascendId = resolveClass(build.spec, params.className, params.ascendancy)
       BuildOps.import_from_node_list(build.spec, classId, ascendId, 0, {}, {}, {}, nil)
     end
   end

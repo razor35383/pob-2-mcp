@@ -1,4 +1,29 @@
-# Path of Building MCP Server
+# Path of Building MCP Server — Path of Exile 2 fork
+
+> **This fork targets Path of Exile 2** and [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2).
+> PoE1-only tools were removed (trade, poe.ninja, cluster jewels, masteries, anointments,
+> crafting bench, PoE1 gem database, leveling acts); item, skill and validation analysis were
+> rewritten for PoE2. Parts of the original README below still describe PoE1.
+>
+> ### Windows setup (PoE2)
+>
+> 1. Node.js 20+, Python 3, Path of Building PoE2 installed. `npm install && npm run build`.
+> 2. **XML mode** needs no settings: the server finds
+>    `<Documents>\Path of Building (PoE2)\Builds` (also inside OneDrive) and the PoE2 install
+>    in `%APPDATA%`.
+> 3. **Lua bridge** (exact recalculation: defenses, passive upgrades, simulations):
+>    clone `PathOfBuilding-PoE2` and point the server at it. Its sources use `+=`, which only
+>    PoB's patched LuaJIT (`runtime\lua51.dll`) parses, so `scripts\lua51_host.py` hosts that
+>    DLL from Python instead of a `luajit.exe`:
+>
+>    ```json
+>    "env": {
+>      "POB_LUA_ENABLED": "true",
+>      "POB_PATH": "C:\\path\\to\\PathOfBuilding-PoE2\\src",
+>      "POB_CMD": "C:\\path\\to\\pob-mcp\\scripts\\lua51_host.py",
+>      "POB_TIMEOUT_MS": "120000"
+>    }
+>    ```
 
 An MCP (Model Context Protocol) server that enables Claude to analyze, modify, and optimize Path of Building builds using PoB's actual calculation engine.
 

@@ -139,7 +139,8 @@ export class LuaClientManager {
       // Wait for HeadlessWrapper to be fully ready (loadBuildFromXML available)
       console.error('[Lua Bridge] Waiting for HeadlessWrapper to finish loading...');
       // Omitting targetVersion opens PoB's legacy conversion prompt and leaves initialization incomplete.
-      const testXml = '<?xml version="1.0" encoding="UTF-8"?><PathOfBuilding><Build level="1" targetVersion="3_0" className="Witch"/></PathOfBuilding>';
+      // PoE2's PoB requires the <PathOfBuilding2> root and its own live target version.
+      const testXml = '<?xml version="1.0" encoding="UTF-8"?><PathOfBuilding2><Build level="1" targetVersion="0_1" className="Ranger"/></PathOfBuilding2>';
       let attempts = 0;
       const maxAttempts = 5;
 
