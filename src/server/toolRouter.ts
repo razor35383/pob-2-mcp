@@ -24,6 +24,7 @@ import { handleAnalyzeSkillLinks } from "../handlers/skillGemHandlers.js";
 import * as toolSchemas from "./toolSchemas.js";
 import { handleClassifyItemAffixes, handleFindAffixTiers } from "../handlers/affixHandlers.js";
 import { handleTradeLeagues, handleTradeFindStats, handleTradeSearch, handleTradePriceCheck, type TradeSearchArgs } from "../handlers/poe2TradeHandlers.js";
+import { handleCurrencyPrices, handleCurrencyConvert } from "../handlers/currencyHandlers.js";
 
 export interface ToolRouterDependencies {
   contextBuilder: ContextBuilder;
@@ -622,6 +623,13 @@ export async function routeToolCall(
 
     case "trade_price_check":
       return await handleTradePriceCheck((args ?? {}) as Parameters<typeof handleTradePriceCheck>[0]);
+
+    // PoE2 currency (poe.ninja)
+    case "currency_prices":
+      return await handleCurrencyPrices((args ?? {}) as Parameters<typeof handleCurrencyPrices>[0]);
+
+    case "currency_convert":
+      return await handleCurrencyConvert((args ?? {}) as Parameters<typeof handleCurrencyConvert>[0]);
 
     default:
       throw new Error(`Unknown tool: ${name}`);

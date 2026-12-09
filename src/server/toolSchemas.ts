@@ -1536,5 +1536,32 @@ export function getTradeToolSchemas(): ToolSchema[] {
         },
       },
     },
+    {
+      name: "currency_prices",
+      description: "PoE2 currency and exchange-item prices from poe.ninja (built from the in-game Currency Exchange): value in Divine, Exalted and Chaos, 7-day change and traded volume. Without a query lists a category (default Currency); with a query searches by name across categories. Categories: Currency, Fragments, Runes, SoulCores, Essences, Idols, UncutGems, LineageSupportGems, Expedition, Ritual, Delirium, Breach, Abyss.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Name to search for, e.g. 'divine', 'Soul Core', 'Greater Essence'" },
+          category: { type: "string", description: "One category to list or search in (default Currency when no query)" },
+          league: { type: "string", description: "League name. Defaults to the current challenge league, else Standard." },
+          limit: { type: "number", description: "Max entries (default 25, max 100)" },
+        },
+      },
+    },
+    {
+      name: "currency_convert",
+      description: "Convert an amount of one PoE2 currency (or exchange item) into others using poe.ninja's Currency Exchange rates, e.g. 3 divine → exalted. Without 'to' converts into Exalted, Divine and Chaos.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          amount: { type: "number", description: "How many (default 1)" },
+          from: { type: "string", description: "Currency id or name, e.g. 'divine', 'Exalted Orb', 'Orb of Annulment'" },
+          to: { type: "string", description: "Target currency (optional)" },
+          league: { type: "string", description: "League name (optional)" },
+        },
+        required: ["from"],
+      },
+    },
   ];
 }

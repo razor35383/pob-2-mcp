@@ -4,6 +4,7 @@
  * may be given by trade stat id or by their text ("maximum Life").
  */
 import { Poe2TradeClient, TRADE_SITE, type TradeListing, type TradeStatEntry } from "../services/poe2TradeClient.js";
+import { fmt, toExalted } from "./currencyHandlers.js";
 
 type Text = { content: Array<{ type: "text"; text: string }> };
 const text = (t: string): Text => ({ content: [{ type: "text", text: t }] });
@@ -140,15 +141,39 @@ function age(iso?: string): string {
   return `${Math.round(mins / 1440)}d ago`;
 }
 
-const priceOf = (l: TradeListing) =>
-  l.listing.price?.amount !== undefined ? `${l.listing.price.amount} ${l.listing.price.currency}` : "no price";
+/** Exalted-orb value of one unit of each currency seen in these listings (from poe.ninja). */
+type ExRates = Map<string, number>;
 
-function formatListing(l: TradeListing, i: number): string {
+async function exaltedRates(league: string, listings: TradeListing[]): Promise<ExRates> {
+  const rates: ExRates = new Map();
+  for (const cur of new Set(listings.map((l) => l.listing.price?.currency).filter((c): c is string => !!c))) {
+    const v = cur === "exalted" ? 1 : await toExalted(league, 1, cur);
+    if (v !== undefined) rates.set(cur, v);
+  }
+  return rates;
+}
+
+const exValue = (l: TradeListing, rates: ExRates): number | undefined => {
+  const p = l.listing.price;
+  if (p?.amount === undefined || !p.currency) return undefined;
+  const r = rates.get(p.currency);
+  return r === undefined ? undefined : p.amount * r;
+};
+
+const priceOf = (l: TradeListing, rates?: ExRates) => {
+  const p = l.listing.price;
+  if (p?.amount === undefined) return "no price";
+  const base = `${p.amount} ${p.currency}`;
+  const ex = rates && p.currency !== "exalted" ? exValue(l, rates) : undefined;
+  return ex === undefined ? base : `${base} (≈ ${fmt(ex)} ex)`;
+};
+
+function formatListing(l: TradeListing, i: number, rates: ExRates): string {
   const it = l.item;
   const title = [it.name, it.typeLine].filter(Boolean).join(" ");
   const flags = [it.rarity, it.ilvl ? `ilvl ${it.ilvl}` : "", it.corrupted ? "corrupted" : "", it.identified === false ? "unidentified" : ""]
     .filter(Boolean).join(", ");
-  const lines = [`${i + 1}. **${priceOf(l)}** — ${title} (${flags})`];
+  const lines = [`${i + 1}. **${priceOf(l, rates)}** — ${title} (${flags})`];
   for (const [field, label] of Object.entries(MOD_LABELS)) {
     const mods = it[field];
     if (!Array.isArray(mods)) continue;
@@ -197,7 +222,8 @@ export async function handleTradeSearch(args: TradeSearchArgs): Promise<Text> {
     }
   }
   if (!listings.length) return text(header.join("\n") + "\n\nNo listings found.");
-  return text(header.join("\n") + "\n\n" + listings.map(formatListing).join("\n\n"));
+  const rates = await exaltedRates(league, listings);
+  return text(header.join("\n") + "\n\n" + listings.map((l, i) => formatListing(l, i, rates)).join("\n\n"));
 }
 
 export async function handleTradePriceCheck(args: { name?: string; base_type?: string; league?: string; rarity?: string; limit?: number }): Promise<Text> {
@@ -223,6 +249,12 @@ export async function handleTradePriceCheck(args: { name?: string; base_type?: s
     const sorted = [...xs].sort((a, b) => a - b);
     return `${cur}: cheapest ${sorted[0]}, median ${sorted[Math.floor(sorted.length / 2)]} (${xs.length} listings)`;
   });
+  // One number across currencies, using poe.ninja's exchange rates.
+  const rates = await exaltedRates(league, listings);
+  const inEx = listings.map((l) => exValue(l, rates)).filter((v): v is number => v !== undefined).sort((a, b) => a - b);
+  if (byCurrency.size > 1 && inEx.length) {
+    summary.push(`all in exalted (poe.ninja rates): cheapest ${fmt(inEx[0])}, median ${fmt(inEx[Math.floor(inEx.length / 2)])} (${inEx.length} listings)`);
+  }
   return text([
     `=== Price check: ${label} (${league}) ===`,
     `Matches: ${search.total} · ${TRADE_SITE}/${encodeURIComponent(league)}/${search.id}`,
@@ -230,7 +262,7 @@ export async function handleTradePriceCheck(args: { name?: string; base_type?: s
     ...summary,
     "",
     "Cheapest listings:",
-    ...listings.map((l, i) => `${i + 1}. ${priceOf(l)} — ${[l.item.name, l.item.typeLine].filter(Boolean).join(" ")}${l.item.corrupted ? " (corrupted)" : ""} · ${age(l.listing.indexed)}`),
+    ...listings.map((l, i) => `${i + 1}. ${priceOf(l, rates)} — ${[l.item.name, l.item.typeLine].filter(Boolean).join(" ")}${l.item.corrupted ? " (corrupted)" : ""} · ${age(l.listing.indexed)}`),
     "",
     "Prices are asking prices from the cheapest listings; the lowest ones are often stale or price-fixed.",
   ].join("\n"));

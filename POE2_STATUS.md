@@ -9,7 +9,7 @@
 
 ## Итог в двух строках
 
-- Было 113 инструментов, сейчас **87**: из оригинала оставлены 83 (30 удалены как заточенные под PoE1), плюс 4 новых инструмента трейда PoE2.
+- Было 113 инструментов, сейчас **89**: из оригинала оставлены 83 (30 удалены как заточенные под PoE1), плюс 4 новых инструмента трейда и 2 курса валют для PoE2.
 - Билды PoE2 читаются, точные расчёты через движок Path of Building для PoE2 работают. Проверено на билде «Chaos shotgun».
 - Трейд PoE2 работает через официальный API trade2.
 
@@ -61,7 +61,13 @@
 | `trade_leagues` | ✅ | Список лиг трейда и лига по умолчанию |
 | `trade_find_stats` | ✅ | Поиск id статов по тексту («fire resistance» → pseudo / explicit / …) |
 | `trade_search` | ✅ | Поиск по названию, базе, категории, редкости, статам (текстом или id, min/max), цене, ilvl, порче. Показывает самые дешёвые лоты с модами и ссылку на тот же поиск на сайте |
-| `trade_price_check` | ✅ | Самая низкая и медианная цена по самым дешёвым лотам уника или базы |
+| `trade_price_check` | ✅ | Самая низкая и медианная цена по самым дешёвым лотам уника или базы, плюс сводка в exalted, если валюты разные |
+| `currency_prices` | ✅ | Курсы с poe.ninja (данные внутриигрового Currency Exchange) в divine, exalted и chaos, с изменением за 7 дней и объёмом. Разделы: Currency, Fragments, Runes, SoulCores, Essences, Idols, UncutGems, LineageSupportGems, Expedition, Ritual, Delirium, Breach, Abyss. Есть поиск по названию |
+| `currency_convert` | ✅ | Пересчёт из одной валюты в другую по курсам poe.ninja |
+
+Цены в `trade_search` и `trade_price_check` дополнительно показываются в exalted по курсу poe.ninja.
+
+Особенность: защита poe.ninja (Cloudflare) обрывает соединения из Node, поэтому `src/utils/httpJson.ts` при обрыве повторяет запрос через системный `curl` (в Windows 10/11 он встроен).
 
 ---
 
@@ -96,8 +102,9 @@
 - ⬜ **Взвешенный поиск по весам статов** из движка (`lua_stat_weights`; вместо `find_weighted_trade_items` и `generate_weighted_trade_query`). У трейда PoE2 есть фильтр-группа `weight`.
 - ⬜ **Список покупок для билда** (вместо `generate_shopping_list`).
 - ⬜ **Сравнение лотов** между собой (вместо `compare_trade_items`).
-- ⬜ **Пересчёт цен в одну валюту** (exalted / divine / chaos). Сейчас цены показываются в той валюте, в которой их выставил продавец.
-- ⬜ **Цены poe.ninja для PoE2** (вместо `get_currency_rates`, `find_arbitrage`, `calculate_trading_profit`).
+- ✅ **Пересчёт цен в одну валюту**: в exalted по курсу poe.ninja.
+- ✅ **Цены poe.ninja для PoE2** (вместо `get_currency_rates`): `currency_prices`, `currency_convert`.
+- ⬜ **Поиск арбитража и прибыли от обмена** (вместо `find_arbitrage`, `calculate_trading_profit`).
 - ⬜ **Анойнты PoE2** (вместо `find_best_anointment`).
 - ⬜ **Гайд по прокачке** по актам PoE2 (вместо `plan_leveling`).
 - ⬜ **Подсказки по апгрейду слотов** (вместо `find_item_upgrades`) на базах и модах PoE2.
@@ -121,4 +128,5 @@
 | `0e48ba3` | Lua-мост на движке PoE2 через `lua51_host.py` |
 | `9928480` | Spirit и шанс попадания из движка; описание `validate_build` |
 | `377a94b` | Этот файл статуса |
-| (следующий) | Трейд PoE2: `trade_leagues`, `trade_find_stats`, `trade_search`, `trade_price_check` |
+| `92bc7fc` | Трейд PoE2: `trade_leagues`, `trade_find_stats`, `trade_search`, `trade_price_check` |
+| (следующий) | Курсы валют с poe.ninja: `currency_prices`, `currency_convert`; цены трейда в exalted |
