@@ -23,6 +23,7 @@ import { handleExportBuild, handleSaveTree, handleSnapshotBuild, handleListSnaps
 import { handleAnalyzeSkillLinks } from "../handlers/skillGemHandlers.js";
 import * as toolSchemas from "./toolSchemas.js";
 import { handleClassifyItemAffixes, handleFindAffixTiers } from "../handlers/affixHandlers.js";
+import { handleTradeLeagues, handleTradeFindStats, handleTradeSearch, handleTradePriceCheck, type TradeSearchArgs } from "../handlers/poe2TradeHandlers.js";
 
 export interface ToolRouterDependencies {
   contextBuilder: ContextBuilder;
@@ -57,6 +58,7 @@ function getArgSpecByTool() {
       ...toolSchemas.getExportToolSchemas(),
       ...toolSchemas.getSkillGemToolSchemas(),
       ...toolSchemas.getBuildGoalsToolSchemas(),
+      ...toolSchemas.getTradeToolSchemas(),
     ];
     for (const tool of all) {
       const schema = tool?.inputSchema as { required?: string[]; properties?: Record<string, unknown> } | undefined;
@@ -607,6 +609,19 @@ export async function routeToolCall(
         include_unobtainable: Boolean(args?.include_unobtainable),
         max_results: args?.max_results === undefined ? undefined : Number(args.max_results),
       });
+
+    // PoE2 trade
+    case "trade_leagues":
+      return await handleTradeLeagues();
+
+    case "trade_find_stats":
+      return await handleTradeFindStats({ query: String(args?.query ?? ""), limit: args?.limit as number | undefined });
+
+    case "trade_search":
+      return await handleTradeSearch((args ?? {}) as TradeSearchArgs);
+
+    case "trade_price_check":
+      return await handleTradePriceCheck((args ?? {}) as Parameters<typeof handleTradePriceCheck>[0]);
 
     default:
       throw new Error(`Unknown tool: ${name}`);

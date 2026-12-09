@@ -33,7 +33,7 @@ import { ContextBuilder } from "./utils/contextBuilder.js";
 // Import server modules
 import { LuaClientManager } from "./server/luaClientManager.js";
 import type { ToolSchema } from "./server/toolSchemas.js";
-import { getToolSchemas, getLuaToolSchemas, getOptimizationToolSchemas, getConfigToolSchemas, getValidationToolSchemas, getExportToolSchemas, getSkillGemToolSchemas, getBuildGoalsToolSchemas } from "./server/toolSchemas.js";
+import { getToolSchemas, getLuaToolSchemas, getOptimizationToolSchemas, getConfigToolSchemas, getValidationToolSchemas, getExportToolSchemas, getSkillGemToolSchemas, getBuildGoalsToolSchemas, getTradeToolSchemas } from "./server/toolSchemas.js";
 import { routeToolCall, type ToolRouterDependencies } from "./server/toolRouter.js";
 import { wrapWithTruncation, shouldTruncate } from "./server/responseUtils.js";
 
@@ -69,6 +69,7 @@ class PoBMCPServer {
       ...getExportToolSchemas(),
       ...getSkillGemToolSchemas(),
       ...getBuildGoalsToolSchemas(),
+      ...getTradeToolSchemas(),
     ];
   }
 
@@ -225,6 +226,9 @@ class PoBMCPServer {
 
       // Add skill gem analysis tools
       tools.push(...getSkillGemToolSchemas());
+
+      // PoE2 trade (official trade2 API); opt out with POE_TRADE_ENABLED=false
+      if (process.env.POE_TRADE_ENABLED !== "false") tools.push(...getTradeToolSchemas());
 
       // The truncatable flag is server-side policy, not part of the MCP wire
       // contract - strip it from what clients see.

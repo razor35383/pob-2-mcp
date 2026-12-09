@@ -1463,3 +1463,78 @@ export function getBuildGoalsToolSchemas(): ToolSchema[] {
     },
   ];
 }
+
+/**
+ * PoE2 trade tools (official trade2 API, anonymous). On unless POE_TRADE_ENABLED=false.
+ */
+export function getTradeToolSchemas(): ToolSchema[] {
+  const league = { type: "string", description: "Trade league id (see trade_leagues). Defaults to the current challenge league, else Standard." };
+  return [
+    {
+      name: "trade_leagues",
+      description: "List the PoE2 trade leagues and which one trade tools use by default.",
+      inputSchema: { type: "object", properties: {} },
+    },
+    {
+      name: "trade_find_stats",
+      description: "Look up PoE2 trade stat ids by text (e.g. 'maximum Life', 'Fire Resistance', 'movement speed'). Pseudo stats total every source on an item and are usually the right search filter.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Stat text to search for" },
+          limit: { type: "number", description: "Max results (default 15)" },
+        },
+        required: ["query"],
+      },
+    },
+    {
+      name: "trade_search",
+      truncatable: true,
+      description: "Search the PoE2 trade site and return the cheapest matching listings with price, mods and seller, plus a link to the same search on the site. Filter by unique name, base type, category, rarity, stats (by text or id, with min/max), price and item level. Results are asking prices from live listings.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          league,
+          name: { type: "string", description: "Unique item name, e.g. 'Ingenuity'" },
+          base_type: { type: "string", description: "Base type, e.g. 'Ruby Ring', 'Expert Bombard Crossbow'" },
+          category: { type: "string", description: "Item category id or name: 'ring', 'amulet', 'belt', 'helmet', 'armour.chest' (body armour), 'gloves', 'boots', 'crossbow', 'bow', 'wand', 'focus', 'jewel', 'charm', 'armour.shield'…" },
+          rarity: { type: "string", description: "'normal', 'magic', 'rare', 'unique', or 'nonunique'" },
+          stats: {
+            type: "array",
+            description: "Stat filters (all must match). Each: { text: 'maximum Life' } or { id: 'pseudo.pseudo_total_life' }, with optional min/max.",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                text: { type: "string" },
+                min: { type: "number" },
+                max: { type: "number" },
+              },
+            },
+          },
+          min_price: { type: "number" },
+          max_price: { type: "number" },
+          currency: { type: "string", description: "Price currency for min/max: 'exalted', 'divine', 'chaos'… Omit for exalted-orb equivalent." },
+          min_ilvl: { type: "number" },
+          corrupted: { type: "boolean", description: "true = only corrupted, false = no corrupted items" },
+          status: { type: "string", description: "'available' (default: instant buyout and in person), 'securable' (instant buyout only), 'online', 'any'" },
+          limit: { type: "number", description: "Listings to show (default 10, max 20)" },
+        },
+      },
+    },
+    {
+      name: "trade_price_check",
+      description: "Quick PoE2 price check for an item by unique name or base type: cheapest and median asking price per currency over the cheapest listings, plus a link to the search.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "Unique item name" },
+          base_type: { type: "string", description: "Base type (for bases, gems, currency…)" },
+          rarity: { type: "string", description: "Defaults to 'unique' when a name is given" },
+          league,
+          limit: { type: "number", description: "Listings to sample (default 10, max 20)" },
+        },
+      },
+    },
+  ];
+}
