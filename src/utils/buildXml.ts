@@ -29,7 +29,9 @@ export class BuildXml {
     const valid = XMLValidator.validate(xml);
     if (valid !== true) throw new Error(`Invalid build XML: ${valid.err.msg}`);
     this.document = new XMLParser(options).parse(xml) as Element[];
-    const root = this.document.find(node => node.PathOfBuilding)?.PathOfBuilding;
+    // PoE2's Path of Building writes <PathOfBuilding2> as the root element.
+    const rootNode = this.document.find(node => node.PathOfBuilding ?? node.PathOfBuilding2);
+    const root = rootNode?.PathOfBuilding ?? rootNode?.PathOfBuilding2;
     if (!Array.isArray(root)) throw new Error('Missing PathOfBuilding element');
     this.root = root as Element[];
   }

@@ -68,7 +68,8 @@ export class BuildService {
     // Cache miss or expired — read from file
     const content = await fs.readFile(buildPath, "utf-8");
     const parsed = this.parser.parse(content);
-    const buildData = parsed.PathOfBuilding;
+    // PoE2's Path of Building writes <PathOfBuilding2> as the root element.
+    const buildData = parsed.PathOfBuilding ?? parsed.PathOfBuilding2;
 
     // Evict oldest entry if at capacity
     if (this.buildCache.size >= CACHE_MAX_SIZE) {
